@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HW_III - Vega-Lite Visualizations</title>
+  <script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-lite@5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      background-attachment: fixed;
+      min-height: 100vh;
+      color: #e0e0e0;
+      padding: 30px 20px;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .header h1 {
+      font-size: 2.6rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #00d2ff, #3a7bd5, #a855f7, #00d2ff);
+      background-size: 300% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 4s linear infinite;
+    }
+    @keyframes shimmer {
+      to { background-position: 300% center; }
+    }
+    .header p {
+      margin-top: 8px;
+      font-size: 1rem;
+      color: #aaa;
+      letter-spacing: 1px;
+    }
+
+    /* ---- KPI strip ---- */
+    .kpi-strip {
+      max-width: 1300px;
+      margin: 0 auto 30px;
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .kpi {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 18px 30px;
+      text-align: center;
+      min-width: 170px;
+      flex: 1;
+      max-width: 240px;
+      transition: transform 0.2s ease;
+    }
+    .kpi:hover { transform: translateY(-3px); }
+    .kpi-value {
+      font-size: 1.7rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #00d2ff, #3a7bd5);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .kpi-label {
+      font-size: 0.75rem;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-top: 4px;
+    }
+
+    .dashboard {
+      max-width: 1300px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+    }
+    .row {
+      display: flex;
+      gap: 30px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+      transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: fadeUp 0.6s ease both;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 14px 44px rgba(58, 123, 213, 0.3);
+      border-color: rgba(58,123,213,0.3);
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .row:nth-child(1) .card { animation-delay: 0.05s; }
+    .row:nth-child(2) .card { animation-delay: 0.15s; }
+    .row:nth-child(3) .card { animation-delay: 0.25s; }
+    .row:nth-child(4) .card { animation-delay: 0.35s; }
+    .row:nth-child(5) .card { animation-delay: 0.45s; }
+
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 600;
+      color: #c0cfdf;
+      margin-bottom: 5px;
+      text-align: center;
+      letter-spacing: 0.4px;
+    }
+    .card-subtitle {
+      font-size: 0.76rem;
+      color: #6b7a8d;
+      margin-bottom: 16px;
+      text-align: center;
+      font-style: italic;
+    }
+    .card-wide { flex: 1 1 100%; max-width: 100%; }
+    .card-half { flex: 1 1 45%; max-width: 580px; min-width: 380px; }
+    .vis-container { width: 100%; display: flex; justify-content: center; }
+
+    /* ---- Tabs ---- */
+    .tabs {
+      max-width: 1300px;
+      margin: 0 auto 24px;
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+    }
+    .tab-btn {
+      padding: 11px 22px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px 12px 0 0;
+      background: rgba(255,255,255,0.04);
+      color: #888;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+    .tab-btn:hover {
+      background: rgba(255,255,255,0.08);
+      color: #bbb;
+    }
+    .tab-btn.active {
+      background: rgba(58,123,213,0.15);
+      border-color: rgba(58,123,213,0.4);
+      color: #00d2ff;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .footer {
+      text-align: center;
+      margin-top: 50px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      color: #555;
+      font-size: 0.78rem;
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>HW_III Sales Data Dashboard</h1>
+    <p>Vega-Lite Assignment 3 &mdash; Interactive Multiview Visualizations</p>
+  </div>
+
+  <div class="kpi-strip" id="kpi-strip"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('donut')">Donut Chart</button>
+    <button class="tab-btn" onclick="switchTab('stream')">Streamgraph</button>
+    <button class="tab-btn" onclick="switchTab('trellis')">Trellis Histogram</button>
+    <button class="tab-btn" onclick="switchTab('bar')">Bar Chart</button>
+    <button class="tab-btn" onclick="switchTab('scatter')">Scatter Plot</button>
+    <button class="tab-btn" onclick="switchTab('multi')">Multiview</button>
+  </div>
+
+  <div class="tab-content active" id="tab-donut">
+    <div class="dashboard">
+      <div class="row">
+        <div class="card card-wide" style="max-width:650px;">
+          <div class="card-title">1. Total Sales by Representative</div>
+          <div class="card-subtitle">Donut Chart &mdash; Hover for tooltip</div>
+          <div class="vis-container" id="vis-donut"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-stream">
+    <div class="dashboard">
+      <div class="row">
+        <div class="card card-wide">
+          <div class="card-title">2. Sales Over Time by Item</div>
+          <div class="card-subtitle">Streamgraph &mdash; Colored by Item category</div>
+          <div class="vis-container" id="vis-stream"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-trellis">
+    <div class="dashboard">
+      <div class="row">
+        <div class="card card-wide">
+          <div class="card-title">3. Distribution of Units Sold by Item</div>
+          <div class="card-subtitle">Trellis Histogram &mdash; Red dashed line shows the mean Units per Item</div>
+          <div class="vis-container" id="vis-trellis"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-bar">
+    <div class="dashboard">
+      <div class="row">
+        <div class="card card-wide" style="max-width:650px;">
+          <div class="card-title">4. Total Sales by Region</div>
+          <div class="card-subtitle">Interactive &mdash; Click a bar to highlight</div>
+          <div class="vis-container" id="vis-bar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-scatter">
+    <div class="dashboard">
+      <div class="row">
+        <div class="card card-wide">
+          <div class="card-title">5. Units Sold vs Unit Cost</div>
+          <div class="card-subtitle">Interactive Scatter &mdash; Drag to brush-select points; hover for details</div>
+          <div class="vis-container" id="vis-scatter"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-multi">
+    <div class="dashboard">
+      <div class="row">
+        <div class="card card-wide">
+          <div class="card-title">6. Combined Multiview &mdash; All 5 Charts Concatenated</div>
+          <div class="card-subtitle">Vega-Lite vconcat / hconcat composition of all visualizations in a single spec</div>
+          <div class="vis-container" id="vis-multi"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Visualization Assignment 3 &mdash; Vega-Lite v5 &mdash; HW_III Dataset (43 records, 2021–2022)
+  </div>
+
+  <script>
+    const data = [
+      {"OrderDate":"2021-01-06","Region":"East","Rep":"Jones","Item":"Pencil","Units":95,"UnitCost":1.99,"Total":189.05},
+      {"OrderDate":"2021-01-23","Region":"Central","Rep":"Kivell","Item":"Binder","Units":50,"UnitCost":19.99,"Total":999.50},
+      {"OrderDate":"2021-02-09","Region":"Central","Rep":"Jardine","Item":"Pencil","Units":36,"UnitCost":4.99,"Total":179.64},
+      {"OrderDate":"2021-02-26","Region":"Central","Rep":"Gill","Item":"Pen","Units":27,"UnitCost":19.99,"Total":539.73},
+      {"OrderDate":"2021-03-15","Region":"West","Rep":"Sorvino","Item":"Pencil","Units":56,"UnitCost":2.99,"Total":167.44},
+      {"OrderDate":"2021-04-01","Region":"East","Rep":"Jones","Item":"Binder","Units":60,"UnitCost":4.99,"Total":299.40},
+      {"OrderDate":"2021-04-18","Region":"Central","Rep":"Andrews","Item":"Pencil","Units":75,"UnitCost":1.99,"Total":149.25},
+      {"OrderDate":"2021-05-05","Region":"Central","Rep":"Jardine","Item":"Pencil","Units":90,"UnitCost":4.99,"Total":449.10},
+      {"OrderDate":"2021-05-22","Region":"West","Rep":"Thompson","Item":"Pencil","Units":32,"UnitCost":1.99,"Total":63.68},
+      {"OrderDate":"2021-06-08","Region":"East","Rep":"Jones","Item":"Binder","Units":60,"UnitCost":8.99,"Total":539.40},
+      {"OrderDate":"2021-06-25","Region":"Central","Rep":"Morgan","Item":"Pencil","Units":90,"UnitCost":4.99,"Total":449.10},
+      {"OrderDate":"2021-07-12","Region":"East","Rep":"Howard","Item":"Binder","Units":29,"UnitCost":1.99,"Total":57.71},
+      {"OrderDate":"2021-07-29","Region":"East","Rep":"Parent","Item":"Binder","Units":81,"UnitCost":19.99,"Total":1619.19},
+      {"OrderDate":"2021-08-15","Region":"East","Rep":"Jones","Item":"Pencil","Units":35,"UnitCost":4.99,"Total":174.65},
+      {"OrderDate":"2021-09-01","Region":"Central","Rep":"Smith","Item":"Desk","Units":2,"UnitCost":125.00,"Total":250.00},
+      {"OrderDate":"2021-09-18","Region":"East","Rep":"Jones","Item":"Pen Set","Units":16,"UnitCost":15.99,"Total":255.84},
+      {"OrderDate":"2021-10-05","Region":"Central","Rep":"Morgan","Item":"Binder","Units":28,"UnitCost":8.99,"Total":251.72},
+      {"OrderDate":"2021-10-22","Region":"East","Rep":"Jones","Item":"Pen","Units":64,"UnitCost":8.99,"Total":575.36},
+      {"OrderDate":"2021-11-08","Region":"East","Rep":"Parent","Item":"Pen","Units":15,"UnitCost":19.99,"Total":299.85},
+      {"OrderDate":"2021-11-25","Region":"Central","Rep":"Kivell","Item":"Pen Set","Units":96,"UnitCost":4.99,"Total":479.04},
+      {"OrderDate":"2021-12-12","Region":"Central","Rep":"Smith","Item":"Pencil","Units":67,"UnitCost":1.29,"Total":86.43},
+      {"OrderDate":"2021-12-29","Region":"East","Rep":"Parent","Item":"Pen Set","Units":74,"UnitCost":15.99,"Total":1183.26},
+      {"OrderDate":"2022-01-15","Region":"Central","Rep":"Gill","Item":"Binder","Units":46,"UnitCost":8.99,"Total":413.54},
+      {"OrderDate":"2022-02-01","Region":"Central","Rep":"Smith","Item":"Binder","Units":87,"UnitCost":15.00,"Total":1305.00},
+      {"OrderDate":"2022-02-18","Region":"East","Rep":"Jones","Item":"Binder","Units":4,"UnitCost":4.99,"Total":19.96},
+      {"OrderDate":"2022-03-07","Region":"West","Rep":"Sorvino","Item":"Binder","Units":7,"UnitCost":19.99,"Total":139.93},
+      {"OrderDate":"2022-03-24","Region":"Central","Rep":"Jardine","Item":"Pen Set","Units":50,"UnitCost":4.99,"Total":249.50},
+      {"OrderDate":"2022-04-10","Region":"Central","Rep":"Andrews","Item":"Pencil","Units":66,"UnitCost":1.99,"Total":131.34},
+      {"OrderDate":"2022-04-27","Region":"East","Rep":"Howard","Item":"Pen","Units":96,"UnitCost":4.99,"Total":479.04},
+      {"OrderDate":"2022-05-14","Region":"Central","Rep":"Gill","Item":"Pencil","Units":53,"UnitCost":1.29,"Total":68.37},
+      {"OrderDate":"2022-05-31","Region":"Central","Rep":"Gill","Item":"Binder","Units":80,"UnitCost":8.99,"Total":719.20},
+      {"OrderDate":"2022-06-17","Region":"Central","Rep":"Kivell","Item":"Desk","Units":5,"UnitCost":125.00,"Total":625.00},
+      {"OrderDate":"2022-07-04","Region":"East","Rep":"Jones","Item":"Pen Set","Units":62,"UnitCost":4.99,"Total":309.38},
+      {"OrderDate":"2022-07-21","Region":"Central","Rep":"Morgan","Item":"Pen Set","Units":55,"UnitCost":12.49,"Total":686.95},
+      {"OrderDate":"2022-08-07","Region":"Central","Rep":"Kivell","Item":"Pen Set","Units":42,"UnitCost":23.95,"Total":1005.90},
+      {"OrderDate":"2022-08-24","Region":"West","Rep":"Sorvino","Item":"Desk","Units":3,"UnitCost":275.00,"Total":825.00},
+      {"OrderDate":"2022-09-10","Region":"Central","Rep":"Gill","Item":"Pencil","Units":7,"UnitCost":1.29,"Total":9.03},
+      {"OrderDate":"2022-09-27","Region":"West","Rep":"Sorvino","Item":"Pen","Units":76,"UnitCost":1.99,"Total":151.24},
+      {"OrderDate":"2022-10-14","Region":"West","Rep":"Thompson","Item":"Binder","Units":57,"UnitCost":19.99,"Total":1139.43},
+      {"OrderDate":"2022-10-31","Region":"Central","Rep":"Andrews","Item":"Pencil","Units":14,"UnitCost":1.29,"Total":18.06},
+      {"OrderDate":"2022-11-17","Region":"Central","Rep":"Jardine","Item":"Binder","Units":11,"UnitCost":4.99,"Total":54.89},
+      {"OrderDate":"2022-12-04","Region":"Central","Rep":"Jardine","Item":"Binder","Units":94,"UnitCost":19.99,"Total":1879.06},
+      {"OrderDate":"2022-12-21","Region":"Central","Rep":"Andrews","Item":"Binder","Units":28,"UnitCost":4.99,"Total":139.72}
+    ];
+
+    // ---- KPI summary cards ----
+    const totalRevenue = data.reduce((s, d) => s + d.Total, 0);
+    const totalUnits   = data.reduce((s, d) => s + d.Units, 0);
+    const uniqueReps   = [...new Set(data.map(d => d.Rep))].length;
+    const uniqueItems  = [...new Set(data.map(d => d.Item))].length;
+    const kpis = [
+      {value: "$" + totalRevenue.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2}), label: "Total Revenue"},
+      {value: totalUnits.toLocaleString(), label: "Units Sold"},
+      {value: data.length, label: "Orders"},
+      {value: uniqueReps, label: "Representatives"},
+      {value: uniqueItems, label: "Product Categories"}
+    ];
+    document.getElementById("kpi-strip").innerHTML = kpis.map(k =>
+      `<div class="kpi"><div class="kpi-value">${k.value}</div><div class="kpi-label">${k.label}</div></div>`
+    ).join("");
+
+    const palette = ["#00d2ff","#3a7bd5","#f7b733","#fc5c7d","#6a82fb","#fc466b","#43e97b","#38f9d7","#fa709a","#fee140"];
+
+    const darkConfig = {
+      "background": "transparent",
+      "title": {"color": "#ddd", "fontSize": 14, "fontWeight": 600},
+      "axis": {
+        "labelColor": "#aaa",
+        "titleColor": "#ccc",
+        "gridColor": "rgba(255,255,255,0.07)",
+        "domainColor": "rgba(255,255,255,0.2)",
+        "tickColor": "rgba(255,255,255,0.15)"
+      },
+      "legend": {
+        "labelColor": "#bbb",
+        "titleColor": "#ccc"
+      },
+      "header": {
+        "labelColor": "#bbb",
+        "titleColor": "#ccc"
+      },
+      "view": {"stroke": "transparent"},
+      "range": {"category": palette}
+    };
+
+    const embedOpts = {actions: false, renderer: "svg", config: darkConfig};
+
+    // =============================================
+    // 1. DONUT CHART — Rep vs Total with Tooltip
+    // =============================================
+    const donutSpec = {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "data": {"values": data},
+      "title": {"text": "Total Sales by Rep", "color": "#ddd"},
+      "width": 320,
+      "height": 320,
+      "mark": {
+        "type": "arc",
+        "innerRadius": 80,
+        "outerRadius": 145,
+        "stroke": "#1a1a2e",
+        "strokeWidth": 2,
+        "cursor": "pointer"
+      },
+      "encoding": {
+        "theta": {"field": "Total", "type": "quantitative", "aggregate": "sum", "stack": true},
+        "color": {
+          "field": "Rep", "type": "nominal",
+          "legend": {"title": "Representative", "orient": "right"},
+          "scale": {"range": palette}
+        },
+        "tooltip": [
+          {"field": "Rep", "type": "nominal", "title": "Representative"},
+          {"field": "Total", "type": "quantitative", "aggregate": "sum", "format": "$,.2f", "title": "Total Sales"}
+        ]
+      }
+    };
+
+    // =============================================
+    // 2. STREAMGRAPH — Total over time by Item
+    // =============================================
+    const streamSpec = {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "data": {"values": data},
+      "title": {"text": "Sales Over Time by Item (Streamgraph)", "color": "#ddd"},
+      "width": 1050,
+      "height": 300,
+      "mark": {
+        "type": "area",
+        "interpolate": "monotone",
+        "cursor": "crosshair",
+        "line": {"strokeWidth": 0.5, "color": "rgba(255,255,255,0.15)"}
+      },
+      "encoding": {
+        "x": {
+          "field": "OrderDate", "type": "temporal",
+          "title": "Order Date",
+          "axis": {"format": "%b %Y", "labelAngle": -30, "grid": false}
+        },
+        "y": {
+          "field": "Total", "type": "quantitative",
+          "aggregate": "sum",
+          "stack": "center",
+          "axis": null
+        },
+        "color": {
+          "field": "Item", "type": "nominal",
+          "legend": {"title": "Item"},
+          "scale": {"range": ["#00d2ff","#f7b733","#fc5c7d","#43e97b","#6a82fb"]}
+        },
+        "tooltip": [
+          {"field": "OrderDate", "type": "temporal", "title": "Date", "format": "%b %d, %Y"},
+          {"field": "Item", "type": "nominal"},
+          {"field": "Total", "type": "quantitative", "aggregate": "sum", "format": "$,.2f", "title": "Total"}
+        ]
+      }
+    };
+
+    // =============================================
+    // 3. TRELLIS HISTOGRAM — Units faceted by Item + Mean overlay
+    // =============================================
+    const trellisSpec = {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "data": {"values": data},
+      "title": {"text": "Distribution of Units by Item (with Mean Overlay)", "color": "#ddd"},
+      "facet": {
+        "field": "Item", "type": "nominal",
+        "columns": 5,
+        "header": {
+          "title": null,
+          "labelColor": "#ccc",
+          "labelFontSize": 12,
+          "labelFontWeight": "bold"
+        }
+      },
+      "spec": {
+        "width": 180,
+        "height": 140,
+        "layer": [
+          {
+            "mark": {
+              "type": "bar",
+              "cornerRadiusTopLeft": 4,
+              "cornerRadiusTopRight": 4,
+              "tooltip": true,
+              "color": {"gradient": "linear", "stops": [{"offset": 0, "color": "#3a7bd5"}, {"offset": 1, "color": "#00d2ff"}]}
+            },
+            "encoding": {
+              "x": {
+                "field": "Units", "type": "quantitative",
+                "bin": {"maxbins": 8},
+                "title": "Units",
+                "axis": {"labelColor": "#aaa", "titleColor": "#ccc"}
+              },
+              "y": {
+                "aggregate": "count", "type": "quantitative",
+                "title": "Count",
+                "axis": {"labelColor": "#aaa", "titleColor": "#ccc"}
+              },
+              "tooltip": [
+                {"field": "Units", "type": "quantitative", "bin": true, "title": "Units Range"},
+                {"aggregate": "count", "type": "quantitative", "title": "Count"}
+              ]
+            }
+          },
+          {
+            "mark": {
+              "type": "rule",
+              "color": "#fc5c7d",
+              "strokeWidth": 2.5,
+              "strokeDash": [6, 3]
+            },
+            "encoding": {
+              "x": {
+                "field": "Units", "type": "quantitative",
+                "aggregate": "mean"
+              },
+              "tooltip": [
+                {"field": "Units", "type": "quantitative", "aggregate": "mean", "format": ".1f", "title": "Mean Units"}
+              ]
+            }
+          },
+          {
+            "mark": {
+              "type": "text",
+              "align": "left",
+              "dx": 4,
+              "dy": -8,
+              "color": "#fc5c7d",
+              "fontSize": 10,
+              "fontWeight": "bold"
+            },
+            "encoding": {
+              "x": {"field": "Units", "type": "quantitative", "aggregate": "mean"},
+              "y": {"value": 0},
+              "text": {"field": "Units", "type": "quantitative", "aggregate": "mean", "format": ".1f"}
+            }
+          }
+        ]
+      }
+    };
+
+    // =============================================
+    // 4. INTERACTIVE BAR — Total by Region (click highlight)
+    // =============================================
+    const barSpec = {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "data": {"values": data},
+      "title": {"text": "Total Sales by Region", "subtitle": "Click a bar to highlight", "color": "#ddd", "subtitleColor": "#888"},
+      "width": 320,
+      "height": 320,
+      "params": [
+        {
+          "name": "highlight",
+          "select": {"type": "point", "fields": ["Region"]},
+          "bind": "legend"
+        }
+      ],
+      "mark": {
+        "type": "bar",
+        "cornerRadiusTopLeft": 8,
+        "cornerRadiusTopRight": 8,
+        "cursor": "pointer"
+      },
+      "encoding": {
+        "x": {
+          "field": "Region", "type": "nominal",
+          "title": "Region",
+          "axis": {"labelAngle": 0},
+          "sort": "-y"
+        },
+        "y": {
+          "field": "Total", "type": "quantitative",
+          "aggregate": "sum",
+          "title": "Total Sales ($)"
+        },
+        "color": {
+          "field": "Region", "type": "nominal",
+          "scale": {"range": ["#3a7bd5", "#f7b733", "#fc5c7d"]},
+          "legend": {"title": "Region"}
+        },
+        "opacity": {
+          "condition": {"param": "highlight", "value": 1},
+          "value": 0.2
+        },
+        "tooltip": [
+          {"field": "Region", "type": "nominal"},
+          {"field": "Total", "type": "quantitative", "aggregate": "sum", "format": "$,.2f", "title": "Total Sales"},
+          {"field": "Total", "type": "quantitative", "aggregate": "count", "title": "Number of Orders"}
+        ]
+      }
+    };
+
+    // =============================================
+    // 5. INTERACTIVE SCATTER — Units vs UnitCost (brush + tooltip)
+    // =============================================
+    const scatterSpec = {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "data": {"values": data},
+      "title": {"text": "Units Sold vs Unit Cost", "subtitle": "Drag to brush-select; hover for details", "color": "#ddd", "subtitleColor": "#888"},
+      "width": 1050,
+      "height": 350,
+      "params": [
+        {
+          "name": "brush",
+          "select": {"type": "interval", "encodings": ["x", "y"]}
+        }
+      ],
+      "mark": {
+        "type": "circle",
+        "size": 120,
+        "cursor": "crosshair",
+        "stroke": "rgba(255,255,255,0.3)",
+        "strokeWidth": 1
+      },
+      "encoding": {
+        "x": {
+          "field": "Units", "type": "quantitative",
+          "title": "Units Sold",
+          "scale": {"zero": false}
+        },
+        "y": {
+          "field": "UnitCost", "type": "quantitative",
+          "title": "Unit Cost ($)",
+          "scale": {"zero": false}
+        },
+        "color": {
+          "condition": {
+            "param": "brush",
+            "field": "Item", "type": "nominal",
+            "scale": {"range": ["#00d2ff","#f7b733","#fc5c7d","#43e97b","#6a82fb"]}
+          },
+          "value": "rgba(100,100,100,0.3)"
+        },
+        "size": {
+          "condition": {"param": "brush", "value": 160},
+          "value": 50
+        },
+        "tooltip": [
+          {"field": "OrderDate", "type": "temporal", "title": "Date", "format": "%b %d, %Y"},
+          {"field": "Rep", "type": "nominal", "title": "Representative"},
+          {"field": "Item", "type": "nominal"},
+          {"field": "Region", "type": "nominal"},
+          {"field": "Units", "type": "quantitative"},
+          {"field": "UnitCost", "type": "quantitative", "format": "$,.2f", "title": "Unit Cost"},
+          {"field": "Total", "type": "quantitative", "format": "$,.2f", "title": "Total"}
+        ]
+      }
+    };
+
+    // =============================================
+    // 6. MULTIVIEW — All 5 concatenated
+    // =============================================
+    const multiSpec = {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "data": {"values": data},
+      "title": {"text": "HW_III Sales Data — Complete Multiview", "color": "#ddd", "fontSize": 16},
+      "config": darkConfig,
+      "vconcat": [
+        {
+          "hconcat": [
+            {
+              "title": {"text": "1. Donut: Rep vs Total", "color": "#ccc", "fontSize": 12},
+              "width": 220, "height": 220,
+              "mark": {"type": "arc", "innerRadius": 55, "outerRadius": 100, "stroke": "#1a1a2e", "strokeWidth": 1},
+              "encoding": {
+                "theta": {"field": "Total", "type": "quantitative", "aggregate": "sum"},
+                "color": {"field": "Rep", "type": "nominal", "scale": {"range": palette}, "legend": {"title": "Rep"}},
+                "tooltip": [
+                  {"field": "Rep", "type": "nominal"},
+                  {"field": "Total", "aggregate": "sum", "type": "quantitative", "format": "$,.2f"}
+                ]
+              }
+            },
+            {
+              "title": {"text": "4. Bar: Total by Region", "color": "#ccc", "fontSize": 12},
+              "width": 200, "height": 220,
+              "params": [{"name": "hl", "select": {"type": "point", "fields": ["Region"]}}],
+              "mark": {"type": "bar", "cornerRadiusTopLeft": 5, "cornerRadiusTopRight": 5, "cursor": "pointer"},
+              "encoding": {
+                "x": {"field": "Region", "type": "nominal", "sort": "-y"},
+                "y": {"field": "Total", "aggregate": "sum", "type": "quantitative", "title": "Total ($)"},
+                "color": {"field": "Region", "type": "nominal", "scale": {"range": ["#3a7bd5","#f7b733","#fc5c7d"]}},
+                "opacity": {"condition": {"param": "hl", "value": 1}, "value": 0.2},
+                "tooltip": [
+                  {"field": "Region", "type": "nominal"},
+                  {"field": "Total", "aggregate": "sum", "type": "quantitative", "format": "$,.2f"}
+                ]
+              }
+            },
+            {
+              "title": {"text": "5. Scatter: Units vs Cost", "color": "#ccc", "fontSize": 12},
+              "width": 250, "height": 220,
+              "params": [{"name": "br", "select": {"type": "interval"}}],
+              "mark": {"type": "circle", "size": 70, "cursor": "crosshair"},
+              "encoding": {
+                "x": {"field": "Units", "type": "quantitative", "scale": {"zero": false}},
+                "y": {"field": "UnitCost", "type": "quantitative", "title": "Unit Cost ($)", "scale": {"zero": false}},
+                "color": {
+                  "condition": {"param": "br", "field": "Item", "type": "nominal", "scale": {"range": ["#00d2ff","#f7b733","#fc5c7d","#43e97b","#6a82fb"]}},
+                  "value": "gray"
+                },
+                "tooltip": [
+                  {"field": "Rep", "type": "nominal"},
+                  {"field": "Item", "type": "nominal"},
+                  {"field": "Units", "type": "quantitative"},
+                  {"field": "UnitCost", "type": "quantitative", "format": "$,.2f"}
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "title": {"text": "2. Streamgraph: Total Over Time by Item", "color": "#ccc", "fontSize": 12},
+          "width": 750, "height": 200,
+          "mark": {"type": "area", "interpolate": "monotone"},
+          "encoding": {
+            "x": {"field": "OrderDate", "type": "temporal", "title": "Date", "axis": {"format": "%b %Y", "labelAngle": -30}},
+            "y": {"field": "Total", "aggregate": "sum", "type": "quantitative", "stack": "center", "axis": null},
+            "color": {"field": "Item", "type": "nominal", "scale": {"range": ["#00d2ff","#f7b733","#fc5c7d","#43e97b","#6a82fb"]}},
+            "tooltip": [
+              {"field": "OrderDate", "type": "temporal", "format": "%b %d, %Y"},
+              {"field": "Item", "type": "nominal"},
+              {"field": "Total", "aggregate": "sum", "type": "quantitative", "format": "$,.2f"}
+            ]
+          }
+        },
+        {
+          "title": {"text": "3. Trellis Histogram: Units by Item (with Mean)", "color": "#ccc", "fontSize": 12},
+          "facet": {"field": "Item", "type": "nominal", "columns": 5, "header": {"title": null, "labelColor": "#ccc"}},
+          "spec": {
+            "width": 140, "height": 100,
+            "layer": [
+              {
+                "mark": {"type": "bar", "cornerRadiusTopLeft": 3, "cornerRadiusTopRight": 3},
+                "encoding": {
+                  "x": {"field": "Units", "bin": {"maxbins": 8}, "type": "quantitative"},
+                  "y": {"aggregate": "count", "type": "quantitative", "title": "Count"}
+                }
+              },
+              {
+                "mark": {"type": "rule", "color": "#fc5c7d", "strokeWidth": 2, "strokeDash": [5,3]},
+                "encoding": {
+                  "x": {"field": "Units", "aggregate": "mean", "type": "quantitative"},
+                  "tooltip": [{"field": "Units", "aggregate": "mean", "type": "quantitative", "format": ".1f", "title": "Mean"}]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    };
+
+    // Render all individual charts + the combined multiview
+    vegaEmbed('#vis-donut', donutSpec, embedOpts);
+    vegaEmbed('#vis-stream', streamSpec, embedOpts);
+    vegaEmbed('#vis-trellis', trellisSpec, embedOpts);
+    vegaEmbed('#vis-bar', barSpec, embedOpts);
+    vegaEmbed('#vis-scatter', scatterSpec, embedOpts);
+    vegaEmbed('#vis-multi', multiSpec, {actions: false, renderer: "svg", config: {...darkConfig, "background": "rgba(255,255,255,0.03)"}});
+
+    // ---- Tab switching ----
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      event.currentTarget.classList.add('active');
+    }
+  </script>
+</body>
+</html>
